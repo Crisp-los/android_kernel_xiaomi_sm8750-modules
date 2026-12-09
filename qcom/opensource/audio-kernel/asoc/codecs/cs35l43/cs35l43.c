@@ -66,7 +66,11 @@
 #define CS35L43_TX_FORMATS (SNDRV_PCM_FMTBIT_S16_LE | SNDRV_PCM_FMTBIT_S24_LE \
 				| SNDRV_PCM_FMTBIT_S32_LE)
 
+#if defined(CONFIG_TARGET_PRODUCT_HAOTIAN) || defined(CONFIG_TARGET_PRODUCT_BIXI)
+#define TDM_MAX_SLOTS 4
+#else
 #define TDM_MAX_SLOTS 2
+#endif
 
 static const char * const cs35l43_supplies[] = {
 	"VA",
