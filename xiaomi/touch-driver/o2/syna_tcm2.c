@@ -303,6 +303,8 @@ void syna_touch_fod_down_event(struct syna_tcm *tcm, int fod_x, int fod_y, int f
 		LOGI("FOD DOWN Detected\n");
 	update_fod_press_status(1);
 	tcm->fod_finger = true;
+	/* Let the first normal frame lift the synthetic slot after wake. */
+	tcm->prev_obj_status[TOUCH_FOD_ID] = FINGER;
 	/*report input event*/
 	input_mt_slot(input_dev, TOUCH_FOD_ID);
 	input_mt_report_slot_state(input_dev, MT_TOOL_FINGER, 1);
@@ -320,6 +322,9 @@ void syna_touch_fod_up_event(struct syna_tcm *tcm)
 	struct input_dev *input_dev = tcm->input_dev;
 
 	LOGI("FOD UP Detected, fod_id:%d\n", TOUCH_FOD_ID);
+	tcm->prev_obj_status[TOUCH_FOD_ID] = LIFT;
+	fod_id = TOUCH_FOD_INVALID_ID;
+	pre_overlap = 0;
 	input_mt_slot(tcm->input_dev, TOUCH_FOD_ID);
 	input_mt_report_slot_state(input_dev, MT_TOOL_FINGER, 0);
 	input_report_abs(tcm->input_dev, ABS_MT_WIDTH_MAJOR, 0);
@@ -538,6 +543,15 @@ static void syna_dev_report_input_events(struct syna_tcm *tcm)
 	}
 
 	if (touch_count == 0) {
+#ifdef ENABLE_WAKEUP_GESTURE
+		/* Exiting gesture mode can suppress the final FOD UP report. */
+		if (tcm->fod_finger) {
+			tcm->fod_finger = false;
+			fod_id = TOUCH_FOD_INVALID_ID;
+			pre_overlap = 0;
+			update_fod_press_status(0);
+		}
+#endif
 		input_report_key(input_dev, BTN_TOUCH, 0);
 		input_report_key(input_dev, BTN_TOOL_FINGER, 0);
 #ifndef TYPE_B_PROTOCOL
