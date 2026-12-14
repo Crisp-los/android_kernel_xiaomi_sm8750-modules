@@ -1101,6 +1101,13 @@ void syna_dev_reflash_startup(struct syna_tcm *tcm, bool force_reflash)
 		goto exit;
 	}
 
+#ifdef TOUCH_THP_SUPPORT
+	/* Firmware setup can restore raw THP reports after the initial probe. */
+	if (tcm->pwr_state == PWR_ON && !tcm->enable_touch_raw &&
+	    syna_tcm_enable_touch_raw(0) < 0)
+		LOGE("Failed to restore touch reports after firmware setup\n");
+#endif
+
 exit:
 	/* ensure the settings of input device
 	 * if needed, re-create a new input device
